@@ -25,8 +25,6 @@ that fits in the RFSOC 2x2 board consist of 4 hardware threads for FEA and ADJ a
 
 #define B_WIDTH_BLOCK 2 
 
-#define C_WIDTH_BLOCK 2
-
 The compute unit always uses sblocks, sblocks groups multiple adj sparse rows into one for processing and it is useful with very sparse matrix to improve performance.
 The USE_SBLOCKS controls if the write unit also uses sblocks and reads multiple FIFO channels comming from the compute unit 
 or reads only one FIFO channel per core and this is generally better because it optimizes the loop that writes data to memory.
