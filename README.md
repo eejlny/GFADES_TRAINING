@@ -95,6 +95,119 @@ Run the notebook and see how the accuracy improves for the different epochs.
 
 Once you are happy that the 8-bit quantization works try 4 and 2 bit. 
 
+The results below have been extracted from a run with a 4-bit quantization target on the cora dataset. 
+The system starts learning after epoch 6. The high-precission data path messages indicate that a training configuration is active.
+
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 006, Train Acc: 0.5248,Test Acc: 0.5170, Time: 12.3746
+MAX FEA
+real max fea  2231
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 007, Train Acc: 0.6755,Test Acc: 0.6520, Time: 12.4171
+MAX FEA
+real max fea  2423
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 008, Train Acc: 0.7368,Test Acc: 0.7060, Time: 12.2606
+MAX FEA
+real max fea  2582
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 009, Train Acc: 0.7533,Test Acc: 0.7160, Time: 12.4475
+MAX FEA
+real max fea  2743
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 010, Train Acc: 0.7591,Test Acc: 0.7260, Time: 12.1041
+MAX FEA
+real max fea  2865
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 011, Train Acc: 0.7848,Test Acc: 0.7450, Time: 12.2951
+MAX FEA
+real max fea  2967
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 012, Train Acc: 0.8046,Test Acc: 0.7670, Time: 12.3174
+MAX FEA
+real max fea  3079
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 013, Train Acc: 0.8228,Test Acc: 0.7720, Time: 12.6079
+MAX FEA
+real max fea  3164
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 014, Train Acc: 0.8353,Test Acc: 0.7830, Time: 12.3961
+MAX FEA
+real max fea  3230
+Running TRAIN with 4 -bit forward path
+high precision data path
+high precision data path
+Running TEST
+high precision data path
+high precision data path
+high precision data path
+high precision data path
+Mask: 0xffff0000 Stage: 000 Epoch: 015, Train Acc: 0.8477,Test Acc: 0.7980, Time: 12.3686
+MAX FEA
+
 
 
 
