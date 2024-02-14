@@ -41,6 +41,20 @@ static const std::string adj_name = "C:/Users/josnu02/workspace/gnn-z2/data/matr
 static const std::string fea_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/fea_32b.txt";
 static const std::string w_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/weights_32b.txt";
 
+Make sure that these variables are defined in matrix_mult.h so training configuration is enabled.
+
+#define TRAINING
+#define EIGHTBIT
+
+Make sure that in testbench main_float.cpp uses gemm 0 so sparse,sparse,dense matrices are used:
+
+#define use_gemm 0
+
+//mode 0 S S D 00
+//mode 1 S D D 01
+//mode 2 D S D 10
+
+
 Then, HLS simulation should display results as below. The large number of zeros are the result of the presence of the rectifier logic that sets to zero any negative output.
 
 CPU  Total execution time = 431.561 msec
