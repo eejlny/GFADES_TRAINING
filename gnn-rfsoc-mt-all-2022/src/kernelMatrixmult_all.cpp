@@ -3051,6 +3051,7 @@ void compute1_4(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,
 					int max_val = abs(int(ap_fixed<57, 32>(acc2[j][i]) << frac_bits));
 					if (max_val > (*max_fea))
 					 *max_fea= max_val;
+					//*max_fea = 0;
 					ITYPE max = quantized_multiplier;
 					ITYPE min = -quantized_multiplier;
 					QTYPE acc2_temp = QTYPE(acc2[j][i]*scale_fea);
@@ -3219,7 +3220,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 	  		  // read sparse matrices
 
-	  	          ////std::cout << "reada " << //std::endl;
+	  	         //   std::cout << "reada " << std::endl;
 
 
 	  		        GTYPE first_row1,first_row2,first_row3,first_row4;
@@ -3261,7 +3262,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 	  	          ////std::cout << "compute1" << //std::endl;
 
 
-	  	  	    //std::cout << "COMPUTE1 " << std::endl;
+	  	  	   // std::cout << "COMPUTE1 " << std::endl;
 
 	  		  compute1_1(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_fea1, col_indices_fifo_fea1, rnnz_fifo_fea1,B_accel1,C_fea11,
 	  				  //C_fea12,
@@ -3323,7 +3324,8 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
       	  	  int N_fea_block = N_fea/2;
 			  int N_fea_rest = N_fea%2;
-		      row_count1 = N_fea_block;
+
+			  row_count1 = N_fea_block;
 		      row_count2 = N_fea_block+N_fea_rest;
 		      first_row1 = 0;
 		      first_row2 = N_fea_block;
@@ -3433,6 +3435,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
               int N_fea_block = N_fea/4;
 			  int N_fea_rest = N_fea%4;
+		      int max_fea1,max_fea2,max_fea3,max_fea4;
 		      row_count1 = N_fea_block;
 		      row_count2 = N_fea_block;
 		      row_count3 = N_fea_block;
@@ -3473,10 +3476,12 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 			#if ADJ_THREADS == 4
 
-	          compute1_4(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_fea1, col_indices_fifo_fea1, rnnz_fifo_fea1,B_accel1,C_fea11, C_fea12, C_fea13, C_fea14,B_index, B_index_loop, tail);
-	          compute1_4(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row2,row_count2,A_fifo_fea2, col_indices_fifo_fea2, rnnz_fifo_fea2,B_accel2,C_fea21, C_fea22, C_fea23, C_fea24,B_index, B_index_loop, tail);
-	          compute1_4(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row3,row_count3,A_fifo_fea3, col_indices_fifo_fea3, rnnz_fifo_fea3,B_accel3,C_fea31, C_fea32, C_fea33, C_fea34,B_index, B_index_loop, tail);
-	          compute1_4(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row4,row_count4,A_fifo_fea4, col_indices_fifo_fea4, rnnz_fifo_fea4,B_accel4,C_fea41, C_fea42, C_fea43, C_fea44,B_index, B_index_loop, tail);
+	          compute1_4(scale_fea,&max_fea1,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_fea1, col_indices_fifo_fea1, rnnz_fifo_fea1,B_accel1,C_fea11, C_fea12, C_fea13, C_fea14,B_index, B_index_loop, tail);
+	          compute1_4(scale_fea,&max_fea2,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row2,row_count2,A_fifo_fea2, col_indices_fifo_fea2, rnnz_fifo_fea2,B_accel2,C_fea21, C_fea22, C_fea23, C_fea24,B_index, B_index_loop, tail);
+	          compute1_4(scale_fea,&max_fea3,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row3,row_count3,A_fifo_fea3, col_indices_fifo_fea3, rnnz_fifo_fea3,B_accel3,C_fea31, C_fea32, C_fea33, C_fea34,B_index, B_index_loop, tail);
+	          compute1_4(scale_fea,&max_fea4,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row4,row_count4,A_fifo_fea4, col_indices_fifo_fea4, rnnz_fifo_fea4,B_accel4,C_fea41, C_fea42, C_fea43, C_fea44,B_index, B_index_loop, tail);
+
+	          *max_fea = max_fea1;
 
 	        #endif
 
@@ -3503,7 +3508,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 void loop_adj(bool gemm_mode,bool relu,GTYPE *rowPtr_adj1,GTYPE *rowPtr_adj2,GTYPE *rowPtr_adj3,GTYPE *rowPtr_adj4,
 	GTYPE *columnIndex_adj1,GTYPE *columnIndex_adj2,GTYPE *columnIndex_adj3,GTYPE *columnIndex_adj4,
-	FTYPE *values_adj1,FTYPE *values_adj2,FTYPE *values_adj3,FTYPE *values_adj4,
+	ATYPE *values_adj1,ATYPE *values_adj2,ATYPE *values_adj3,ATYPE *values_adj4,
 	GTYPE N_adj, GTYPE M_adj,GTYPE P_w, ap_int<8> zero_point_lhs,  ap_int<8> zero_point_rhs,
 	hls::stream_of_blocks<buf> &C_buffer11,hls::stream_of_blocks<buf> &C_buffer12,
 	hls::stream_of_blocks<buf> &C_buffer13,hls::stream_of_blocks<buf> &C_buffer14,
