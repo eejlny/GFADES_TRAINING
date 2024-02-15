@@ -137,7 +137,7 @@ Now set custom = 1, accb = 0, acc = 1. This will use the hardware for the forwar
 
 You can also set profiling to 1 to get timing info on the different parts of the network execution.  
 
-Make sure that the quantization is set to 8-bits with f_qbits = 8, f_qbits = 8 f_qbits = 8. This will quantize all the tensors to 8 bits.
+Make sure that the quantization is set to 8-bits with a_qbits = 8, f_qbits = 8 w_qbits = 8. This will quantize all the tensors to 8 bits.
 
 
 Run the notebook and see how the accuracy improves for the different epochs.
