@@ -38,12 +38,15 @@ recommended that USE_SBLOCKS is 0 and USE_TAIL 0 for performance
 Check that in the C simulation testbench the data path is pointing to the right location in your system. You will need to update these paths:
 
 static const std::string adj_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/adj_32b.txt";
+
 static const std::string fea_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/fea_32b.txt";
+
 static const std::string w_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/weights_32b.txt";
 
 Make sure that these variables are defined in matrix_mult.h so training configuration is enabled.
 
 #define TRAINING
+
 #define EIGHTBIT
 
 Make sure that in testbench main_float.cpp uses gemm 0 so sparse,sparse,dense matrices are used:
@@ -51,7 +54,9 @@ Make sure that in testbench main_float.cpp uses gemm 0 so sparse,sparse,dense ma
 #define use_gemm 0
 
 //mode 0 S S D 00
+
 //mode 1 S D D 01
+
 //mode 2 D S D 10
 
 
@@ -129,8 +134,6 @@ Set dataset_sel = "Cora"
 Run the notebook and see how the accuracy improves for the different epochs as show below. 
 
 Now set custom = 1, accb = 0, acc = 1. This will use the hardware for the forward pass. Repite experiment.
-
-Finally set custom = 1, accb = 1, acc = 1. This will use the hardware for the forward pass and backward pass. Repite experiment.
 
 You can also set profiling to 1 to get timing info on the different parts of the network execution.  
 
@@ -362,6 +365,11 @@ high precision data path
 Mask: 0xffff0000 Stage: 000 Epoch: 015, Train Acc: 0.8477,Test Acc: 0.7980, Time: 12.3686
 
 MAX FEA
+
+Finally if you got this far set custom = 1, accb = 1, acc = 1. This will use the hardware for the forward pass and backward pass. Repite experiment.
+I call this method HAOT (Harware-Aware On-device Training). This is experimental and only has been tested with Cora. 
+Note that to explore quantization effects you do not need to use the hardware in the backward path.Using the hardware in the forward path is enough.
+
 
 
 
