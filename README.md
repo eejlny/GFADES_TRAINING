@@ -116,16 +116,24 @@ There is also work on offloading the backward path calculations.
 Check the notebook and find these settings:
 
 custom=1 #use my own custom pass (needed to use accelerator) and not original pytorch implementation 
+
 accb = 0 #use accelerator in custom backward path
+
 acc=1 #use accelerator in custom forward path
+
 
 Perform a first test with custom = 0, accb = 0, and acc= 0. This will set the system to use Pytorch implementation for everything in floating point format.
 
 Set dataset_sel = "Cora"
 
-Run the notebook and see how the accuracy improves for the different epochs.
+Run the notebook and see how the accuracy improves for the different epochs as show below. 
 
-Now set custom = 1, accb = 0, acc = 1. This will use the hardware for the forward pass. 
+Now set custom = 1, accb = 0, acc = 1. This will use the hardware for the forward pass. Repite experiment.
+
+Finally set custom = 1, accb = 1, acc = 1. This will use the hardware for the forward pass and backward pass. Repite experiment.
+
+You can also set profiling to 1 to get timing info on the different parts of the network execution.  
+
 Make sure that the quantization is set to 8-bits with f_qbits = 8, f_qbits = 8 f_qbits = 8. This will quantize all the tensors to 8 bits.
 
 
@@ -134,6 +142,7 @@ Run the notebook and see how the accuracy improves for the different epochs.
 Once you are happy that the 8-bit quantization works try 4 and 2 bit. 
 
 The results below have been extracted from a run with a 4-bit quantization target on the cora dataset. 
+
 The system starts learning after epoch 6. The high-precission data path messages indicate that a training configuration is active.
 
 Running TRAIN with 4 -bit forward path
