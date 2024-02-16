@@ -25,6 +25,14 @@ that fits in the RFSOC 2x2 board consist of 4 hardware threads for FEA and ADJ a
 
 #define B_WIDTH_BLOCK 2 
 
+Also check
+
+#define MAX_N    20480 //adj dimensions 
+#define MAX_M    20480 //Number of features fea 
+#define MAX_P    64
+
+That will allocate enough BRAM to work with datasets such as the planetoid datasets.
+
 The compute unit always uses sblocks, sblocks groups multiple adj sparse rows into one for processing and it is useful with very sparse matrix to improve performance.
 The USE_SBLOCKS controls if the write unit also uses sblocks and reads multiple FIFO channels comming from the compute unit 
 or reads only one FIFO channel per core and this is generally better because it optimizes the loop that writes data to memory.
@@ -366,7 +374,20 @@ Mask: 0xffff0000 Stage: 000 Epoch: 015, Train Acc: 0.8477,Test Acc: 0.7980, Time
 
 MAX FEA
 
-Finally if you got this far set custom = 1, accb = 1, acc = 1. This will use the hardware for the forward pass and backward pass. Repite experiment.
+
+
+Finally if you got this far set custom = 1, accb = 1, acc = 1. This will use the hardware for the forward pass and backward pass. 
+
+You need to regenerate the hardware with different memory allocation
+
+#define MAX_N    4096 //adj dimensions 
+#define MAX_M    4096 //Number of features fea 
+#define MAX_P    4096
+
+The reason is that although the number of hidden channels is low in inference in backward the matrix allocation for weights is affected by a transpose and much larger. 
+
+Generate a new bitstream and repite experiment.
+
 I call this method HAOT (Harware-Aware On-device Training). This is experimental and only has been tested with Cora. 
 Note that to explore quantization effects you do not need to use the hardware in the backward path.Using the hardware in the forward path is enough.
 
