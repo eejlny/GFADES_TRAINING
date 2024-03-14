@@ -126,7 +126,7 @@ The Jupyter directory contains a full GCN network for the planetoid datasets tha
 The notebook currently offloads the forward passes to the FPGA for both layers and contains a custom backward path that uses tensors saved from the hardware. T
 There is also work on offloading the backward path calculations.  
 
-Check the notebook and find these settings:
+Check the notebook planetoid_or.ipynb and find these settings:
 
 custom=1 #use my own custom pass (needed to use accelerator) and not original pytorch implementation 
 
@@ -392,7 +392,20 @@ I call this method HAOT (Harware-Aware On-device Training). This is experimental
 Note that to explore quantization effects you do not need to use the hardware in the backward path.Using the hardware in the forward path is enough.
 
 
+There are two other notebooks:
 
+planetoid.ipynb explores further internal scaling and clipping parameters needed to optimize PIPO BRAM memory. For example:
+
+ #8-bit 
+ my_ip.register_map.scale_fea = 0x00000200 #scale fea
+ internal_quantization = 0x0000007F #8 bit (-127,127)
+ deq_o=deq_o*pow(2, 23) 
+
+ This compreses the outpout from the first stage of feature processing with the scale_fea and clips to 8-bit the internal results going into this PIPOs.
+
+planetoid_inf.ipynb 
+
+jupyter notebook that only performs inference with a optimized hardware bistream for a single quantized target (e.g. 8-bit)
 
 
 
