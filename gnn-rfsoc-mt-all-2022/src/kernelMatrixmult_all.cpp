@@ -421,6 +421,8 @@ void dsp_kernel_int_adj_2(int block_size,ATYPE a_value,QTYPE b_block1[B_HEIGHT/2
 {
 	//#pragma HLS ALLOCATION instances=mul limit=64 operation
 	//#pragma HLS INLINE
+	ITYPE acc_i;
+    #pragma HLS bind_op variable=acc_i op=mul impl=dsp
 
 	//ITYPE acc[B_WIDTH_BLOCK];
 	//#pragma HLS ARRAY_PARTITION variable=acc complete
@@ -504,7 +506,7 @@ void dsp_kernel_int_adj_2(int block_size,ATYPE a_value,QTYPE b_block1[B_HEIGHT/2
 			ATYPE a_val_i = (ATYPE)a_val;
 			QTYPE b_val_i = (QTYPE)b_val;
 
-			ITYPE acc_i = a_val_i*b_val_i;
+			acc_i = a_val_i*b_val_i;
 			acc[j] = acc_i;
 			////std::cout << "A val " << a_val_i << " " << a_val << " B val " << b_val_i << //std::endl;
 			////std::cout << "dsp kernel for j " << j << " is " << acc_i << //std::endl;
@@ -770,15 +772,18 @@ void writec(bool relu,int first_row, int row_count,int P, hls::stream<ITYPE> wri
 						////std::cout << " cout in position " << (i+first_row) << "," << j << " is " << C_out << std::endl;
 						#ifdef ENABLE_TRANSPOSE
 							//C[i+(j+B_index*B_WIDTH_BLOCK)*(array_c_adjust)] = C_out;
+						    C[j] = C_out;
 						#else
 							#if (USE_RELU == 1)
 								//std::cout << "P " << P << std::endl;
 			    				if(j<B_WIDTH_INT)
 			    				{
-			    					if (C_out > 0 || relu == 0)
-						    			C[(i+z)*P+j+B_index*B_WIDTH_BLOCK] = C_out;
-						    	    else
-						    			C[(i+z)*P+j+B_index*B_WIDTH_BLOCK] = 0.0;
+			    					//DTYPE C_val;
+			    					//if (C_out > 0 || relu == 0)
+						    		//	C_val = C_out;
+						    	    //else
+						    		//	C_val = 0.0;
+			    					C[(i+z)*P+j+B_index*B_WIDTH_BLOCK] = C_out;
 			    				}
 							#else
 						    	 C[(i+z)*P+j+B_index*B_WIDTH_BLOCK] = C_out;
@@ -805,18 +810,19 @@ void writec(bool relu,int first_row, int row_count,int P, hls::stream<ITYPE> wri
 					#pragma HLS PIPELINE
 			        	C_out =  write_fifo[j][0].read();
 			        	//std::cout << "C_out " << C_out << std::endl;
-						#if (USE_RELU == 1)
+						//#if (USE_RELU == 1)
 			        	    //std::cout << "P " << P << std::endl;
 	    				    if(j<B_WIDTH_INT)
 	    				    {
-			        		  if (C_out > 0 || relu == 0)
+	    				      //Move reLU to compute loop to keep burst
+			        		  //if (C_out > 0 || relu == 0)
 								 C[i*P+j+B_index*B_WIDTH_BLOCK] = C_out;
-			        		  else
-			        			 C[i*P+j+B_index*B_WIDTH_BLOCK] = 0.0;
+			        		  //else
+			        		  //  C[i*P+j+B_index*B_WIDTH_BLOCK] = 0.0;
 	    				    }
-						#else
-			        		 C[i*P+j+B_index*B_WIDTH_BLOCK] = C_out;
-						#endif
+						//#else
+			        	//	 C[i*P+j+B_index*B_WIDTH_BLOCK] = C_out;
+						//#endif
 					}
 		}
 		#endif
@@ -2354,7 +2360,7 @@ void scale(ap_int<32> *quantized_multiplier, ap_int<32> *shift, ap_int<32> *bias
 }
 
 
-void compute2_4(int block_size,ap_int<8> zero_point_lhs,  ap_int<8> zero_point_rhs, GTYPE first_row, GTYPE row_count,hls::stream<ATYPE> &A_fifo, hls::stream<GTYPE> &col_indices_fifo, hls::stream<GTYPE> rnnz_fifo[SPMM_BLOCK], QTYPE B_accel1[B_HEIGHT/2][B_WIDTH_BLOCK],QTYPE B_accel2[B_HEIGHT/2][B_WIDTH_BLOCK],
+void compute2_4(bool relu,int block_size,ap_int<8> zero_point_lhs,  ap_int<8> zero_point_rhs, GTYPE first_row, GTYPE row_count,hls::stream<ATYPE> &A_fifo, hls::stream<GTYPE> &col_indices_fifo, hls::stream<GTYPE> rnnz_fifo[SPMM_BLOCK], QTYPE B_accel1[B_HEIGHT/2][B_WIDTH_BLOCK],QTYPE B_accel2[B_HEIGHT/2][B_WIDTH_BLOCK],
 QTYPE B_accel3[B_HEIGHT/4][B_WIDTH_BLOCK],QTYPE B_accel4[B_HEIGHT/4][B_WIDTH_BLOCK],
 hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_loop, int tail)
 {
@@ -2379,6 +2385,7 @@ hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_lo
 
 
 	      int B_WIDTH_INT;
+	      ITYPE C_fifo_val;
 
 	      if (B_index < (B_index_loop-1))
 			B_WIDTH_INT = B_WIDTH_BLOCK;
@@ -2445,7 +2452,11 @@ hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_lo
 									C_fifo[j][i].write(acc2[j][i]);
 								#endif
 								#if (USE_SBLOCKS == 0)
-									C_fifo[j][0].write(acc2[j][i]);
+							        if (acc2[j][i] > 0 || relu == 0)
+										C_fifo_val = acc2[j][i];
+									else
+										C_fifo_val = 0.0;
+									C_fifo[j][0].write(C_fifo_val);
 								#endif
 						}
 						////std::cout << "C_fifo " << acc2[j] << std::endl;
@@ -2568,7 +2579,7 @@ hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_lo
 
 }
 
-void compute2_1(int block_size,ap_int<8> zero_point_lhs,  ap_int<8> zero_point_rhs, GTYPE first_row, GTYPE row_count,hls::stream<ATYPE> &A_fifo, hls::stream<GTYPE> &col_indices_fifo, hls::stream<GTYPE> rnnz_fifo[SPMM_BLOCK], QTYPE B_accel1[B_HEIGHT/2][B_WIDTH_BLOCK],
+void compute2_1(bool relu,int block_size,ap_int<8> zero_point_lhs,  ap_int<8> zero_point_rhs, GTYPE first_row, GTYPE row_count,hls::stream<ATYPE> &A_fifo, hls::stream<GTYPE> &col_indices_fifo, hls::stream<GTYPE> rnnz_fifo[SPMM_BLOCK], QTYPE B_accel1[B_HEIGHT/2][B_WIDTH_BLOCK],
 		//ITYPE B_accel2[B_HEIGHT/2][B_WIDTH_BLOCK],
 		//ITYPE B_accel3[B_HEIGHT/4][B_WIDTH_BLOCK],ITYPE B_accel4[B_HEIGHT/4][B_WIDTH_BLOCK],
 hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_loop, int tail)
@@ -2601,6 +2612,7 @@ hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_lo
 
 
       int B_WIDTH_INT;
+      ITYPE C_fifo_val;
 
       if (B_index < (B_index_loop-1))
 		B_WIDTH_INT = B_WIDTH_BLOCK;
@@ -2669,8 +2681,12 @@ hls::stream<ITYPE> C_fifo[B_WIDTH_BLOCK][SPMM_BLOCK],int B_index, int B_index_lo
 									C_fifo[j][i].write(acc2[j][i]);
 								#endif
 								#if (USE_SBLOCKS == 0)
-									C_fifo[j][0].write(acc2[j][i]);
-								#endif
+						         if (acc2[j][i] > 0 || relu == 0)
+									C_fifo_val = acc2[j][i];
+								 else
+									C_fifo_val = 0.0;
+								 C_fifo[j][0].write(C_fifo_val);
+							#endif
 					}
 					////std::cout << "C_fifo " << acc2[j] << std::endl;
 
@@ -3114,6 +3130,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
      BTYPE B_accel1[B_HEIGHT][B_WIDTH_BLOCK];
      #pragma HLS array_partition variable=B_accel1 block factor= BLOCK/2 dim=2
+     #pragma HLS RESOURCE variable=B_accel1 core=RAM_2P_BRAM
      BTYPE B_accel2[B_HEIGHT][B_WIDTH_BLOCK];
      #pragma HLS array_partition variable=B_accel2 block factor= BLOCK/2 dim=2
      BTYPE B_accel3[B_HEIGHT][B_WIDTH_BLOCK];
@@ -3201,12 +3218,15 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 	  	    //std::cout << "Loop FEA " << std::endl;
 
-	  		for (int j = 0; j < B_WIDTH_INT; j++) {
+	  		for (int j = 0; j < B_WIDTH_INT; j++)
+	  		{
+	  			        //LOOP_BLOCKB : for (int i = 0; i < M_fea; i++) {
 	  			        LOOP_BLOCKB : for (int i = 0; i < M_fea; i++) {
 	  						    //#pragma HLS loop_tripcount min=84 max=84 avg=84
 	  							#pragma HLS PIPELINE
 	  							//#pragma HLS loop_tripcount min=16 max=16 avg=16
 	  			        		BTYPE B_accel_temp = B[i+j*M_fea+B_index*B_WIDTH_BLOCK*M_fea];
+	  			        		//B_accel1[i][j] = B_accel_temp;
 	  			        		B_accel1[i][j] = B_accel_temp;
 	  			        		//B_accel2[i][j] = B_accel_temp;
 	  			        		//B_accel3[i][j] = B_accel_temp;
@@ -3226,6 +3246,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 	  		        GTYPE first_row1,first_row2,first_row3,first_row4;
 	  		        GTYPE row_count1,row_count2,row_count3,row_count4;
 
+	  		        int max_fea1;
 	                int N_fea_block = N_fea;
 	  			  int N_fea_rest = 0;
 	  		      row_count1 = N_fea_block;
@@ -3264,13 +3285,13 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 	  	  	   // std::cout << "COMPUTE1 " << std::endl;
 
-	  		  compute1_1(scale_fea,max_fea,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_fea1, col_indices_fifo_fea1, rnnz_fifo_fea1,B_accel1,C_fea11,
+	  		  compute1_1(scale_fea,&max_fea1,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_fea1, col_indices_fifo_fea1, rnnz_fifo_fea1,B_accel1,C_fea11,
 	  				  //C_fea12,
 	  				  //C_fea13, C_fea14,
 	  				  B_index, B_index_loop, tail);
 
 
-
+                 *max_fea = max_fea1;
 
 
 
@@ -3407,6 +3428,7 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 
 	    //std::cout << "Loop FEA " << std::endl;
 
+		//for (int j = 0; j < B_WIDTH_INT; j++) {
 		for (int j = 0; j < B_WIDTH_INT; j++) {
 			        LOOP_BLOCKB : for (int i = 0; i < M_fea; i++) {
 						    //#pragma HLS loop_tripcount min=84 max=84 avg=84
@@ -3481,7 +3503,8 @@ void loop_fea(STYPE scale_fea,int* max_fea,ITYPE quantized_multiplier,bool gemm_
 	          compute1_4(scale_fea,&max_fea3,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row3,row_count3,A_fifo_fea3, col_indices_fifo_fea3, rnnz_fifo_fea3,B_accel3,C_fea31, C_fea32, C_fea33, C_fea34,B_index, B_index_loop, tail);
 	          compute1_4(scale_fea,&max_fea4,quantized_multiplier,gemm_mode,zero_point_lhs,  zero_point_rhs, first_row4,row_count4,A_fifo_fea4, col_indices_fifo_fea4, rnnz_fifo_fea4,B_accel4,C_fea41, C_fea42, C_fea43, C_fea44,B_index, B_index_loop, tail);
 
-	          *max_fea = max_fea1;
+	          //*max_fea = max_fea1;
+	          *max_fea = 0;
 
 	        #endif
 
@@ -3631,7 +3654,7 @@ void loop_adj(bool gemm_mode,bool relu,GTYPE *rowPtr_adj1,GTYPE *rowPtr_adj2,GTY
 
 		 	    //std::cout << "COMPUTE2 " << std::endl;
 				#if FEA_THREADS == 1
-		 	    	compute2_1(N_adj_block,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_adj1, col_indices_fifo_adj1, rnnz_fifo_adj1,C_adj11,
+		 	    	compute2_1(relu,N_adj_block,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_adj1, col_indices_fifo_adj1, rnnz_fifo_adj1,C_adj11,
 		 	    		//C_adj21,
 		 	    		//C_adj31,C_adj41,
 		 	    		D_fifo1, B_index, B_index_loop, tail);
@@ -3775,10 +3798,10 @@ void loop_adj(bool gemm_mode,bool relu,GTYPE *rowPtr_adj1,GTYPE *rowPtr_adj2,GTY
 
 	    //std::cout << "COMPUTE2 " << std::endl;
 
-	    compute2_4(N_adj_block,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_adj1, col_indices_fifo_adj1, rnnz_fifo_adj1,C_adj11,C_adj21,C_adj31,C_adj41,D_fifo1, B_index, B_index_loop, tail);
-        compute2_4(N_adj_block,zero_point_lhs,  zero_point_rhs, first_row2,row_count2,A_fifo_adj2, col_indices_fifo_adj2, rnnz_fifo_adj2,C_adj12,C_adj22,C_adj32,C_adj42,D_fifo2, B_index, B_index_loop, tail);
-        compute2_4(N_adj_block,zero_point_lhs,  zero_point_rhs, first_row3,row_count3,A_fifo_adj3, col_indices_fifo_adj3, rnnz_fifo_adj3,C_adj13,C_adj23,C_adj33,C_adj43,D_fifo3, B_index, B_index_loop, tail);
-        compute2_4(N_adj_block,zero_point_lhs,  zero_point_rhs, first_row4,row_count4,A_fifo_adj4, col_indices_fifo_adj4, rnnz_fifo_adj4,C_adj14,C_adj24,C_adj34,C_adj44,D_fifo4, B_index, B_index_loop, tail);
+	    compute2_4(relu,N_adj_block,zero_point_lhs,  zero_point_rhs, first_row1,row_count1,A_fifo_adj1, col_indices_fifo_adj1, rnnz_fifo_adj1,C_adj11,C_adj21,C_adj31,C_adj41,D_fifo1, B_index, B_index_loop, tail);
+        compute2_4(relu,N_adj_block,zero_point_lhs,  zero_point_rhs, first_row2,row_count2,A_fifo_adj2, col_indices_fifo_adj2, rnnz_fifo_adj2,C_adj12,C_adj22,C_adj32,C_adj42,D_fifo2, B_index, B_index_loop, tail);
+        compute2_4(relu,N_adj_block,zero_point_lhs,  zero_point_rhs, first_row3,row_count3,A_fifo_adj3, col_indices_fifo_adj3, rnnz_fifo_adj3,C_adj13,C_adj23,C_adj33,C_adj43,D_fifo3, B_index, B_index_loop, tail);
+        compute2_4(relu,N_adj_block,zero_point_lhs,  zero_point_rhs, first_row4,row_count4,A_fifo_adj4, col_indices_fifo_adj4, rnnz_fifo_adj4,C_adj14,C_adj24,C_adj34,C_adj44,D_fifo4, B_index, B_index_loop, tail);
 
 	    writec(relu,first_row1,row_count1,P_w, D_fifo1, D1,B_index,B_index_loop, tail);
 	    writec(relu,first_row2,row_count2,P_w, D_fifo2, D2,B_index,B_index_loop, tail);
@@ -3818,70 +3841,86 @@ void mmult_wrapper(ap_int<2> gemm_mode,bool relu, STYPE scale_fea,int* max_fea,I
       //ITYPE  C_buffer[B_HEIGHT][B_WIDTH_BLOCK];
       //#pragma HLS stream type=pipo variable=C_buffer depth=2
 
-      hls::stream_of_blocks<buf> C_buffer11;
+    hls::stream_of_blocks<buf> C_buffer11;
 	  #pragma HLS array_partition variable=C_buffer11 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer11 cyclic factor= SBLOCK dim=1
+    #pragma HLS array_partition variable=C_buffer11 cyclic factor= SBLOCK dim=1
+    //#pragma HLS BIND_STORAGE variable=C_buffer11 type=RAM_2P impl=BRAM latency=1
+    #pragma HLS RESOURCE variable=C_buffer11  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer12;
+    hls::stream_of_blocks<buf> C_buffer12;
 	  #pragma HLS array_partition variable=C_buffer12 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer12 cyclic factor= SBLOCK dim=1
+    #pragma HLS array_partition variable=C_buffer12 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer12  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer13;
-      #pragma HLS array_partition variable=C_buffer13 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer13 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer13;
+    #pragma HLS array_partition variable=C_buffer13 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer13 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer13 core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer14;
-      #pragma HLS array_partition variable=C_buffer14 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer14 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer14;
+    #pragma HLS array_partition variable=C_buffer14 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer14 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer14  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer21;
+    hls::stream_of_blocks<buf> C_buffer21;
 	  #pragma HLS array_partition variable=C_buffer21 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer21 cyclic factor= SBLOCK dim=1
+    #pragma HLS array_partition variable=C_buffer21 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer21  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer22;
-      #pragma HLS array_partition variable=C_buffer22 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer22 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer22;
+    #pragma HLS array_partition variable=C_buffer22 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer22 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer22  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer23;
-      #pragma HLS array_partition variable=C_buffer23 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer23 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer23;
+    #pragma HLS array_partition variable=C_buffer23 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer23 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer23  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer24;
-      #pragma HLS array_partition variable=C_buffer24 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer24 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer24;
+    #pragma HLS array_partition variable=C_buffer24 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer24 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer24  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer31;
-      #pragma HLS array_partition variable=C_buffer31 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer31 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer31;
+    #pragma HLS array_partition variable=C_buffer31 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer31 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer31  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer32;
-      #pragma HLS array_partition variable=C_buffer32 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer32 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer32;
+    #pragma HLS array_partition variable=C_buffer32 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer32 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer32  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer33;
-      #pragma HLS array_partition variable=C_buffer33 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer33 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer33;
+    #pragma HLS array_partition variable=C_buffer33 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer33 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer33  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer34;
-      #pragma HLS array_partition variable=C_buffer34 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer34 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer34;
+    #pragma HLS array_partition variable=C_buffer34 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer34 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer34  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer41;
-      #pragma HLS array_partition variable=C_buffer41 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer41 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer41;
+    #pragma HLS array_partition variable=C_buffer41 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer41 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer41 core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer42;
-      #pragma HLS array_partition variable=C_buffer42 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer42 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer42;
+    #pragma HLS array_partition variable=C_buffer42 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer42 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer42  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer43;
-      #pragma HLS array_partition variable=C_buffer43 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer43 cyclic factor= SBLOCK dim=1
+    hls::stream_of_blocks<buf> C_buffer43;
+    #pragma HLS array_partition variable=C_buffer43 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer43 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer43  core=RAM_2P_BRAM
 
-      hls::stream_of_blocks<buf> C_buffer44;
-      #pragma HLS array_partition variable=C_buffer44 block factor= BLOCK/2 dim=2
-      #pragma HLS array_partition variable=C_buffer44 cyclic factor= SBLOCK dim=1
-
+    hls::stream_of_blocks<buf> C_buffer44;
+    #pragma HLS array_partition variable=C_buffer44 block factor= BLOCK/2 dim=2
+    #pragma HLS array_partition variable=C_buffer44 cyclic factor= SBLOCK dim=1
+    #pragma HLS RESOURCE variable=C_buffer44  core=RAM_2P_BRAM
 
       //hls::stream<ITYPE> D_fifo_0;
       //#pragma HLS STREAM variable=D_fifo_0 depth=128 dim=1
@@ -3968,35 +4007,35 @@ ATYPE *values_adj1,ATYPE *values_adj2,ATYPE *values_adj3,ATYPE *values_adj4)
 	 #pragma HLS INTERFACE m_axi port=rowPtr_fea2 depth=4096 offset=slave bundle = rowPtr_fea2
      #pragma HLS INTERFACE m_axi port=rowPtr_fea3 depth=4096 offset=slave bundle = rowPtr_fea3
      #pragma HLS INTERFACE m_axi port=rowPtr_fea4 depth=4096 offset=slave bundle = rowPtr_fea4
-	 #pragma HLS INTERFACE m_axi port=columnIndex_fea1 depth=128000 offset=slave bundle = columnIndex_fea1
-     #pragma HLS INTERFACE m_axi port=columnIndex_fea2 depth=128000 offset=slave bundle = columnIndex_fea2
-     #pragma HLS INTERFACE m_axi port=columnIndex_fea3 depth=128000 offset=slave bundle = columnIndex_fea3
-     #pragma HLS INTERFACE m_axi port=columnIndex_fea4 depth=128000 offset=slave bundle = columnIndex_fea4
-	 #pragma HLS INTERFACE m_axi port=values_fea1 depth=128000 offset=slave bundle = values_fea1
-     #pragma HLS INTERFACE m_axi port=values_fea2 depth=128000 offset=slave bundle = values_fea2
-     #pragma HLS INTERFACE m_axi port=values_fea3 depth=128000 offset=slave bundle = values_fea3
-     #pragma HLS INTERFACE m_axi port=values_fea4 depth=128000 offset=slave bundle = values_fea4
+	 #pragma HLS INTERFACE m_axi port=columnIndex_fea1 depth=256000 offset=slave bundle = columnIndex_fea1
+     #pragma HLS INTERFACE m_axi port=columnIndex_fea2 depth=256000 offset=slave bundle = columnIndex_fea2
+     #pragma HLS INTERFACE m_axi port=columnIndex_fea3 depth=256000 offset=slave bundle = columnIndex_fea3
+     #pragma HLS INTERFACE m_axi port=columnIndex_fea4 depth=256000 offset=slave bundle = columnIndex_fea4
+	 #pragma HLS INTERFACE m_axi port=values_fea1 depth=256000 offset=slave bundle = values_fea1
+     #pragma HLS INTERFACE m_axi port=values_fea2 depth=256000 offset=slave bundle = values_fea2
+     #pragma HLS INTERFACE m_axi port=values_fea3 depth=256000 offset=slave bundle = values_fea3
+     #pragma HLS INTERFACE m_axi port=values_fea4 depth=256000 offset=slave bundle = values_fea4
 	 #pragma HLS INTERFACE m_axi port=rowPtr_adj1 depth=4096 offset=slave bundle = rowPtr_adj1
      #pragma HLS INTERFACE m_axi port=rowPtr_adj2 depth=4096 offset=slave bundle = rowPtr_adj2
      #pragma HLS INTERFACE m_axi port=rowPtr_adj3 depth=4096 offset=slave bundle = rowPtr_adj3
      #pragma HLS INTERFACE m_axi port=rowPtr_adj4 depth=4096 offset=slave bundle = rowPtr_adj4
-     #pragma HLS INTERFACE m_axi port=columnIndex_adj1 depth=128000 offset=slave bundle = columnIndex_adj1
-     #pragma HLS INTERFACE m_axi port=columnIndex_adj2 depth=128000 offset=slave bundle = columnIndex_adj2
-     #pragma HLS INTERFACE m_axi port=columnIndex_adj3 depth=128000 offset=slave bundle = columnIndex_adj3
-     #pragma HLS INTERFACE m_axi port=columnIndex_adj4 depth=128000 offset=slave bundle = columnIndex_adj4
-	 #pragma HLS INTERFACE m_axi port=values_adj1 depth=128000 offset=slave bundle = values_adj1
-	 #pragma HLS INTERFACE m_axi port=values_adj2 depth=128000 offset=slave bundle = values_adj2
-     #pragma HLS INTERFACE m_axi port=values_adj3 depth=128000 offset=slave bundle = values_adj3
-     #pragma HLS INTERFACE m_axi port=values_adj4 depth=128000 offset=slave bundle = values_adj4
-	 #pragma HLS INTERFACE m_axi port=B depth=128000 offset=slave bundle=B
-     //#pragma HLS INTERFACE m_axi port=D1 depth=128000 offset=slave latency=0 num_write_outstanding=2048 bundle=D1
-	 //#pragma HLS INTERFACE m_axi port=D2 depth=128000 offset=slave latency=0 num_write_outstanding=2048 bundle=D2
-     //#pragma HLS INTERFACE m_axi port=D3 depth=128000 offset=slave latency=0 num_write_outstanding=2048 bundle=D3
-     //#pragma HLS INTERFACE m_axi port=D4 depth=128000 offset=slave latency=0 num_write_outstanding=2048 bundle=D4
-     #pragma HLS INTERFACE m_axi port=D1 depth=128000 offset=slave bundle=D1
-	 #pragma HLS INTERFACE m_axi port=D2 depth=128000 offset=slave bundle=D2
-     #pragma HLS INTERFACE m_axi port=D3 depth=128000 offset=slave bundle=D3
-     #pragma HLS INTERFACE m_axi port=D4 depth=128000 offset=slave bundle=D4
+     #pragma HLS INTERFACE m_axi port=columnIndex_adj1 depth=256000 offset=slave bundle = columnIndex_adj1
+     #pragma HLS INTERFACE m_axi port=columnIndex_adj2 depth=256000 offset=slave bundle = columnIndex_adj2
+     #pragma HLS INTERFACE m_axi port=columnIndex_adj3 depth=256000 offset=slave bundle = columnIndex_adj3
+     #pragma HLS INTERFACE m_axi port=columnIndex_adj4 depth=256000 offset=slave bundle = columnIndex_adj4
+	 #pragma HLS INTERFACE m_axi port=values_adj1 depth=256000 offset=slave bundle = values_adj1
+	 #pragma HLS INTERFACE m_axi port=values_adj2 depth=256000 offset=slave bundle = values_adj2
+     #pragma HLS INTERFACE m_axi port=values_adj3 depth=256000 offset=slave bundle = values_adj3
+     #pragma HLS INTERFACE m_axi port=values_adj4 depth=256000 offset=slave bundle = values_adj4
+	 #pragma HLS INTERFACE m_axi port=B depth=256000 offset=slave bundle=B
+     //#pragma HLS INTERFACE m_axi port=D1 depth=256000 offset=slave latency=0 num_write_outstanding=2048 bundle=D1
+	 //#pragma HLS INTERFACE m_axi port=D2 depth=256000 offset=slave latency=0 num_write_outstanding=2048 bundle=D2
+     //#pragma HLS INTERFACE m_axi port=D3 depth=256000 offset=slave latency=0 num_write_outstanding=2048 bundle=D3
+     //#pragma HLS INTERFACE m_axi port=D4 depth=256000 offset=slave latency=0 num_write_outstanding=2048 bundle=D4
+     #pragma HLS INTERFACE m_axi port=D1 depth=256000 offset=slave bundle=D1
+	 #pragma HLS INTERFACE m_axi port=D2 depth=256000 offset=slave bundle=D2
+     #pragma HLS INTERFACE m_axi port=D3 depth=256000 offset=slave bundle=D3
+     #pragma HLS INTERFACE m_axi port=D4 depth=256000 offset=slave bundle=D4
      #pragma HLS INTERFACE m_axi port=bias offset=slave depth=1024 bundle=bias
      #pragma HLS INTERFACE s_axilite port=columnIndex_fea1 bundle = control
 	 #pragma HLS INTERFACE s_axilite port=columnIndex_fea2 bundle = control
