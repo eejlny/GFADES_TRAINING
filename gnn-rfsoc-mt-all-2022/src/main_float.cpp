@@ -21,7 +21,8 @@
 #define max_M_fea MAX_M
 #define max_P_w MAX_P
 
-#define use_gemm 0
+
+
 
 float max_adj=0.0;
 float min_adj=0.0;
@@ -34,11 +35,29 @@ float min_fea=0.0;
 // for citeseer dataset
 //#define citeseer
 //#define molecule_train
+//#define grad_train
 #define molecule_8b
 //#define molecule
 //#define citeseer_mod
 //#define cora
 //#define test
+
+
+#ifdef grad_train
+#define use_gemm 1
+//mode 0 S S D 00
+//mode 1 S D D 01
+//mode 2 D S D 10
+int N_adj = 2708;  // number of nodes
+int M_adj = 2708;  // number of nodes
+int M_fea = 64;  // number of input features
+int P_w = 4; //1433;  // number of features in the hidden layer
+int NNZ_adj = 13264;  // number of non-zero values of adjacency
+int NNZ_fea = 0;  // number of non-zero values of feature
+static const std::string adj_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/grad_adj.txt";
+static const std::string fea_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/grad_features.txt";
+static const std::string w_name = "C:/Users/josnu02/workspace/gnn-z2/data/matrices/grad_weights.txt";
+#endif
 
 #ifdef molecule_train
 int N_adj = 64;  // number of nodes
@@ -53,6 +72,10 @@ static const std::string w_name = "C:/Users/josnu02/workspace/gnn-z2/data/matric
 #endif
 
 #ifdef molecule_8b
+#define use_gemm 0
+//mode 0 S S D 00
+//mode 1 S D D 01
+//mode 2 D S D 10
 int N_adj = 1165;  // number of nodes
 int M_adj = 1165;  // number of nodes
 int M_fea = 7;  // number of input features
@@ -959,7 +982,7 @@ int N_adj,int M_adj,int M_fea,int P_w,std::string adj_file,std::string fea_file,
         if (gemm_mode == 2)
         	load_fea(N_adj,M_adj,values_adj,adj_name);
         else
-           loadcsr_adj(adj_name,N_adj,M_adj,values_adj,colIndices_adj,rowPtr_adj,NNZ_adj);
+            loadcsr_adj(adj_name,N_adj,M_adj,values_adj,colIndices_adj,rowPtr_adj,NNZ_adj);
 
         std::cout << "done" << std::endl;
 

@@ -40,9 +40,16 @@
 
 //#define simulation
 
-#define MAX_N    20480 //4096 //2048 //6144 //16240 //6144 //adj dimensions adj matrix NxN //20480//16384 //4096 //32768 //20480 //64
-#define MAX_M    20480 //4096 //2048 //6144 //16240 //6144 //Number of features fea matrix NxM //20480//16384 //4096 //24576 //2048 //384 //1536 //384 //1536 // 384 //48 //768 //96 //384 //96 //384 //96 //384// 96
-#define MAX_P    128 //Number of hideen units weight matrix MxP 2048 //512 //64//1//64//1
+//set values to 4096 if you want to test backwward path
+
+#define MAX_N    4096 //20480 //4096 //2048 //6144 //16240 //6144 //adj dimensions adj matrix NxN //20480//16384 //4096 //32768 //20480 //64
+#define MAX_M    4096 //20480 //4096 //2048 //6144 //16240 //6144 //Number of features fea matrix NxM //20480//16384 //4096 //24576 //2048 //384 //1536 //384 //1536 // 384 //48 //768 //96 //384 //96 //384 //96 //384// 96
+#define MAX_P    2048 //Number of hideen units weight matrix MxP 2048 //512 //64//1//64//1
+
+//with 2048 dimensions and 2 CUs 8-bit precision:
+//then 2048*8*2 >32K so this should used 1 BRAM 36KB for PIPO.
+//since it used a ping-pong buffer then 2 BRAM 36 for PIPO.
+//This seems to be the case but unsure why weights also use 2 BRAMs, 1BRAM should have been enough.
 
 #define MAX_FIFO 8
 
@@ -74,15 +81,15 @@
 //#define TWOBIT
 //#define FOURBIT_NAIVE
 //#define FOURBIT
-#define TRAINING
-//#define INFERENCE
+//#define TRAINING
+//#define INFERENCEs
 #define EIGHTBIT
 //#define FOURBIT_XIL
 //#define ONEBIT
 //#define HALF
 //#define FLOAT
 //#define TEST
-
+#define bit_width 2
 
 #ifdef EIGHTBIT
 
@@ -92,7 +99,7 @@
 
     #ifdef TRAINING
     typedef int GTYPE; //graph structure type to keep hold of pointer data
-    typedef ap_ufixed<8, 1> STYPE; //scaling factor type
+    typedef ap_ufixed<32, 1> STYPE; //scaling factor type
     typedef ap_fixed<32, 7> ATYPE;
     typedef ap_fixed<32, 7> BTYPE;
 	typedef ap_fixed<32, 7> DTYPE;
@@ -100,6 +107,27 @@
 	typedef ap_fixed<32, 7, AP_RND,AP_SAT> ITYPE;
 	typedef ap_fixed<32,7> QTYPE;
     #define frac_bits 25
+
+	//typedef int GTYPE; //graph structure type to keep hold of pointer data
+	//typedef ap_ufixed<8, 1> STYPE; //scaling factor type
+	//typedef ap_fixed<16, 3> ATYPE;
+	//typedef ap_fixed<16, 3> BTYPE;
+	//typedef ap_fixed<16, 3> DTYPE;
+	//typedef ap_fixed<16, 3> FTYPE;
+	//typedef ap_fixed<16, 3, AP_RND,AP_SAT> ITYPE;
+	//typedef ap_fixed<16,3> QTYPE;
+	//#define frac_bits 13
+
+    //#ifdef TRAINING
+    //typedef int GTYPE; //graph structure type to keep hold of pointer data
+    //typedef ap_ufixed<8, 1> STYPE; //scaling factor type
+    //typedef ap_fixed<16, 7> ATYPE;
+    //typedef ap_fixed<16, 7> BTYPE;
+    //typedef ap_fixed<16, 7> DTYPE;
+    //typedef ap_fixed<16, 7> FTYPE;
+    //typedef ap_fixed<16, 7, AP_RND,AP_SAT> ITYPE;
+    //typedef ap_fixed<16,7> QTYPE;
+    //#define frac_bits 9
 
     #else
 	//16bit inference
@@ -114,7 +142,7 @@
 	//8bit inference
 
 	//typedef int GTYPE; //graph structure type to keep hold of pointer data
-    //typedef ap_ufixed<8, 1> STYPE; //scaling factor type
+    //typedef ap_ufixed<32, 1> STYPE; //scaling factor type
     //typedef ap_ufixed<8, 8> ATYPE; //store adj values
     ///////typedef ap_ufixed<8, -1> ATYPE; //store adj values
     //typedef ap_fixed<8, 8> BTYPE; //store weight values
@@ -122,23 +150,63 @@
 	//typedef ap_ufixed<8, 8> FTYPE; //store features
 	///////typedef ap_fixed<32, 32,AP_RND,AP_SAT> ITYPE; //store accumulations
 	//typedef ap_fixed<32,32> ITYPE; //store accumulations
-	//typedef ap_fixed<16,16> QTYPE; //store quantize accumulations
+    //typedef ap_fixed<8,8> QTYPE; //store quantize accumulations
+	//typedef ap_fixed<8,8> QTYPE; //store quantize accumulations
     //#define frac_bits 0
 
 
 	//4bit inference
 
+	//typedef int GTYPE; //graph structure type to keep hold of pointer data
+    //typedef ap_ufixed<32, 1> STYPE; //scaling factor type
+    //typedef ap_ufixed<4, 4> ATYPE; //store adj values
+    //typedef ap_fixed<4, 4> BTYPE; //store weight values
+	//typedef ap_fixed<32, 32> DTYPE; //store ouput
+	//typedef ap_ufixed<4, 4> FTYPE; //store features
+	////typedef ap_fixed<8, 8,AP_RND,AP_SAT> ITYPE; //store accumulations
+    //typedef ap_fixed<32,32> ITYPE; //store accumulations
+	//typedef ap_fixed<8,8> QTYPE; //store quantize accumulations
+    //#define frac_bits 0
+
+	//2bit inference
+
 	typedef int GTYPE; //graph structure type to keep hold of pointer data
-    typedef ap_ufixed<4, 1> STYPE; //scaling factor type
-    typedef ap_ufixed<4, 4> ATYPE; //store adj values
-    typedef ap_fixed<4, 4> BTYPE; //store weight values
-	typedef ap_fixed<8, 8> DTYPE; //store ouput
-	typedef ap_ufixed<4, 4> FTYPE; //store features
-	//typedef ap_fixed<8, 8,AP_RND,AP_SAT> ITYPE; //store accumulations
+    typedef ap_ufixed<2, 1> STYPE; //scaling factor type
+    typedef ap_ufixed<2, 2> ATYPE; //store adj values
+    typedef ap_fixed<2, 2> BTYPE; //store weight values
+	typedef ap_fixed<32, 32> DTYPE; //store ouput
+	typedef ap_ufixed<2, 2> FTYPE; //store features
+	/////typedef ap_fixed<8, 8,AP_RND,AP_SAT> ITYPE; //store accumulations
     typedef ap_fixed<16,16> ITYPE; //store accumulations
-	typedef ap_fixed<8,8> QTYPE; //store quantize accumulations
+	//typedef ap_fixed<5,5> QTYPE; //store quantize accumulations needed
+	typedef ap_fixed<2,2> QTYPE; //store quantize accumulations ideal
     #define frac_bits 0
 
+	//1bit-2bit adj inference
+
+	//typedef int GTYPE; //graph structure type to keep hold of pointer data
+    //typedef ap_ufixed<2, 1> STYPE; //scaling factor type
+    //typedef ap_ufixed<2, 2> ATYPE; //store adj values
+    //typedef ap_fixed<1, 1> BTYPE; //store weight values
+	//typedef ap_fixed<2, 2> DTYPE; //store ouput
+	//typedef ap_ufixed<1, 1> FTYPE; //store features
+	////typedef ap_fixed<8, 8,AP_RND,AP_SAT> ITYPE; //store accumulations
+    //typedef ap_fixed<4,4> ITYPE; //store accumulations
+	//typedef ap_fixed<2,2> QTYPE; //store quantize accumulations
+    //#define frac_bits 0
+
+	//1bit inference
+
+	//typedef int GTYPE; //graph structure type to keep hold of pointer data
+	//typedef ap_ufixed<1, 1> STYPE; //scaling factor type
+	//typedef ap_ufixed<1, 1> ATYPE; //store adj values
+	//typedef ap_fixed<1, 1> BTYPE; //store weight values
+	//typedef ap_fixed<2, 2> DTYPE; //store ouput
+	//typedef ap_ufixed<1, 1> FTYPE; //store features
+	//typedef ap_fixed<8, 8,AP_RND,AP_SAT> ITYPE; //store accumulations
+	//typedef ap_fixed<4,4> ITYPE; //store accumulations
+	//typedef ap_fixed<2,2> QTYPE; //store quantize accumulations
+	//#define frac_bits 0
 
 	//3bit inference
 
@@ -256,8 +324,8 @@
 //	typedef float FTYPE;
 //#endif
 
-#define FEA_THREADS 1
-#define ADJ_THREADS 1
+#define FEA_THREADS 4
+#define ADJ_THREADS 4
 
 #define SPMM_BLOCK 1
 #define USE_SBLOCKS 0
@@ -288,7 +356,7 @@
  */
 
 #define A_HEIGHT_BLOCK  1// 4096 //(512/4)
-#define B_WIDTH_BLOCK 2 //the width of compute1 BLOCK BUFFER A*B = C 16 //32 //64 //64 //128 // 64 //64 //64 //8//8// //16//32//1//32//1//32//1// 1//32//(128/4)
+#define B_WIDTH_BLOCK 64 //the width of compute1 BLOCK BUFFER A*B = C 16 //32 //64 //64 //128 // 64 //64 //64 //8//8// //16//32//1//32//1//32//1// 1//32//(128/4)
 //#define C_WIDTH_BLOCK 32 //the width of compute2 BLOCK BUFFER C*D = F
 #define B_BLOCK_PARALLEL 1
 //#define PES_ADJ 2 // Number of PEs for ADJ processing
