@@ -81,7 +81,7 @@
 //#define TWOBIT
 //#define FOURBIT_NAIVE
 //#define FOURBIT
-//#define TRAINING
+#define TRAINING
 //#define INFERENCEs
 #define EIGHTBIT
 //#define FOURBIT_XIL
@@ -324,8 +324,8 @@
 //	typedef float FTYPE;
 //#endif
 
-#define FEA_THREADS 4
-#define ADJ_THREADS 4
+#define FEA_THREADS 1
+#define ADJ_THREADS 1
 
 #define SPMM_BLOCK 1
 #define USE_SBLOCKS 0
@@ -356,7 +356,7 @@
  */
 
 #define A_HEIGHT_BLOCK  1// 4096 //(512/4)
-#define B_WIDTH_BLOCK 64 //the width of compute1 BLOCK BUFFER A*B = C 16 //32 //64 //64 //128 // 64 //64 //64 //8//8// //16//32//1//32//1//32//1// 1//32//(128/4)
+#define B_WIDTH_BLOCK 2 //the width of compute1 BLOCK BUFFER A*B = C 16 //32 //64 //64 //128 // 64 //64 //64 //8//8// //16//32//1//32//1//32//1// 1//32//(128/4)
 //#define C_WIDTH_BLOCK 32 //the width of compute2 BLOCK BUFFER C*D = F
 #define B_BLOCK_PARALLEL 1
 //#define PES_ADJ 2 // Number of PEs for ADJ processing
