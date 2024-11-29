@@ -79,9 +79,15 @@ Use sd_card.img from below directory and, follow the steps in README.md for exec
 
 Then using a tool like balena etcher in Linux or win32diskimage in windows flash the sd_card.img to a sdcard. Insert sdcard in board and power on. 
 
-Connect USB cable from computer to JTAG/UART interface in board. Then open putty with Open putty with sudo putty and serial interface in PUTTY at /dev/ttyUSB1 and speed 115200. After the board boots use "Petalinux" as user name and "xilinx" as password.
+Connect USB cable from computer to JTAG/UART interface in board. 
 
-Then on the board:
+Then open putty with "sudo putty" and set the options to serial interface at /dev/ttyUSB1 and speed 115200. 
+
+The board shoud now send messages over UART to putty.
+
+After the board boots use "Petalinux" as user name and "xilinx" as password.
+
+Then on the board linux prompt:
 
 sudo -i
 
