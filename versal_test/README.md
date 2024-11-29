@@ -24,6 +24,12 @@ export PLATFORM=/home/josnu02/workspace_versal2/platform_edge_hwemu/export/platf
 
 points to the file where you unzipped the hardware platform.
 
+The common image below is obained from Xilinx:
+
+export COMMON_IMAGE_VERSAL=/home/josnu02/Downloads/xilinx-versal-common-v2024.1_05230256/xilinx-versal-common-v2024.1
+
+Replace the bl31.elf that comes with the image with the one you got in this repository. 
+
 2.
 
 Then do:
