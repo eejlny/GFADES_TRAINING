@@ -4,7 +4,7 @@ This example is to test Versal edge te0950 board.
 
 The file gemm_example.zip contains the sources for GEMM using the AIE Versal engines.
 
-The file  platform_edge_hwmu.zip contains the hardware/software platform for the Versal board.
+The file  platform_edge_hwmu.zip contains the hardware/software platform for the Versal board. This file is under releases since it is 125 MB.
 
 The file bl31.elf is ARM trusted firmware executable.
 
