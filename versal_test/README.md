@@ -1,6 +1,6 @@
 # VERSAL TEST.
 
-This example is to test Versal edge te0950 board.
+This example is to test Versal edge te0950 board with Vitis version 2024.1.
 
 The file gemm_example.zip contains the sources for GEMM using the AIE Versal engines.
 
